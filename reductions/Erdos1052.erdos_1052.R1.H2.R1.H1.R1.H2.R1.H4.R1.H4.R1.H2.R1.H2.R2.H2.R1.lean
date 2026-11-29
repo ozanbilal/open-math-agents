@@ -11,7 +11,7 @@ namespace OMA.Extra823137
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts master_gen mersenne_bound two_pow_of_no_odd_prime one_add_le_B B_nonneg kernel_balance_one
-    two_pow_mul_pow_of_odd_primes_eq zleaf_bound fiber_bound)
+    two_pow_mul_pow_of_odd_primes_eq zleaf_bound fiber_bound tail_bound)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (simple_of_unique_repeated)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1
 
@@ -364,6 +364,86 @@ theorem parent547_z137 {i j : ℕ}
 theorem lowLeaves137 {k : ℕ} (hk1 : 1 ≤ k) (hk8 : k ≤ 8)
     (hp : (2 ^ k * 137 - 1).Prime) : 2 ^ k * 137 - 1 = 547 := by
   interval_cases k <;> first | (norm_num at hp; done) | norm_num
+
+theorem mersenne_small_131071 {q k : ℕ} (hq : q.Prime) (hk : q + 1 = 2 ^ k)
+    (hlt : q < 131071) :
+    q = 3 ∨ q = 7 ∨ q = 31 ∨ q = 127 ∨ q = 8191 := by
+  have hk17 : k < 17 := by
+    by_contra hcon
+    have hp : 2 ^ 17 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
+    norm_num at hp
+    omega
+  have hqeq : q = 2 ^ k - 1 := by omega
+  subst q
+  interval_cases k <;> first | (norm_num at hq; done) | norm_num
+
+/-- The Mersenne tail after the explicitly weighted prime 8191 starts at
+131071, giving the sharp geometric factor 32768/32767. -/
+theorem mersenne_bound_8191 (β : ℕ → ℚ) (L : Finset ℕ) (hLp : ∀ q ∈ L, q.Prime)
+    (hLm : ∀ q ∈ L, ∃ k, q + 1 = 2 ^ k)
+    (hLβ : ∀ q ∈ L, 0 < β q ∧ β q ≤ ((q : ℚ) + 1) / ((q : ℚ) - 1))
+    (h1 : 1 ≤ β 3 ∧ 1 ≤ β 7 ∧ 1 ≤ β 31 ∧ 1 ≤ β 127 ∧ 1 ≤ β 8191) :
+    ∏ q ∈ L, β q ≤
+      (β 3 * β 7 * β 31 * β 127 * β 8191) * (32768 / 32767) := by
+  have hsplit := Finset.prod_filter_mul_prod_filter_not L (fun q => q < 131071) β
+  have hsmall : ∏ q ∈ L.filter (fun q => q < 131071), β q ≤
+      β 3 * β 7 * β 31 * β 127 * β 8191 := by
+    have hsub : L.filter (fun q => q < 131071) ⊆
+        ({3, 7, 31, 127, 8191} : Finset ℕ) := by
+      intro q hq
+      obtain ⟨hqL, hlt⟩ := Finset.mem_filter.mp hq
+      obtain ⟨k, hk⟩ := hLm q hqL
+      have hs := mersenne_small_131071 (hLp q hqL) hk hlt
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      exact hs
+    have h := Finset.prod_le_prod_of_subset_of_one_le (f := β) hsub
+      (fun i hi => (hLβ i (Finset.mem_filter.mp hi).1).1.le) (fun i hi _ => by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        rcases hi with rfl | rfl | rfl | rfl | rfl
+        · exact h1.1
+        · exact h1.2.1
+        · exact h1.2.2.1
+        · exact h1.2.2.2.1
+        · exact h1.2.2.2.2)
+    have e : ∏ q ∈ ({3, 7, 31, 127, 8191} : Finset ℕ), β q =
+        β 3 * β 7 * β 31 * β 127 * β 8191 := by
+      rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide),
+        Finset.prod_insert (by decide), Finset.prod_insert (by decide),
+        Finset.prod_singleton]
+      ring
+    rwa [e] at h
+  have htail : ∏ q ∈ L.filter (fun q => ¬ q < 131071), β q ≤ 32768 / 32767 := by
+    have hmemT : ∀ q ∈ L.filter (fun q => ¬ q < 131071), q ∈ L ∧ 131071 ≤ q :=
+      fun q hq => by
+        obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hq
+        exact ⟨h1, by omega⟩
+    have hle : ∏ q ∈ L.filter (fun q => ¬ q < 131071), β q ≤
+        ∏ q ∈ L.filter (fun q => ¬ q < 131071), (((q : ℚ) + 1) / ((q : ℚ) - 1)) :=
+      Finset.prod_le_prod (fun q hq => (hLβ q (hmemT q hq).1).1.le)
+        (fun q hq => (hLβ q (hmemT q hq).1).2)
+    have htb := tail_bound _ _ 131071 rfl (by norm_num) (fun q hq => (hmemT q hq).2)
+      (fun q hq q' hq' hlt => by
+        obtain ⟨k, hk⟩ := hLm q (hmemT q hq).1
+        obtain ⟨k', hk'⟩ := hLm q' (hmemT q' hq').1
+        have hkk : k < k' := by
+          by_contra hcon
+          have hp : 2 ^ k' ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
+          omega
+        have hp : 2 ^ (k + 1) ≤ 2 ^ k' := Nat.pow_le_pow_right (by norm_num) (by omega)
+        rw [pow_succ] at hp
+        omega)
+    refine hle.trans (htb.trans ?_)
+    norm_num
+  rw [← hsplit]
+  refine mul_le_mul hsmall htail ?_ ?_
+  · exact Finset.prod_nonneg fun q hq => (hLβ q (Finset.mem_filter.mp hq).1).1.le
+  · rcases h1 with ⟨h3, h7, h31, h127, h8191⟩
+    have hp3 : (0 : ℚ) ≤ β 3 := by linarith
+    have hp7 : (0 : ℚ) ≤ β 7 := by linarith
+    have hp31 : (0 : ℚ) ≤ β 31 := by linarith
+    have hp127 : (0 : ℚ) ≤ β 127 := by linarith
+    have hp8191 : (0 : ℚ) ≤ β 8191 := by linarith
+    positivity
 
 /-- Two-exception version of `zleaves_except`: after removing the only two
 small linear leaves, the same Euler-product tail bound applies. -/
