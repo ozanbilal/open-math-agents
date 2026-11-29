@@ -485,6 +485,38 @@ theorem parent2767_z173 {i j : ℕ}
       have hmul : 2 * 173 ≤ 2 ^ i * 173 ^ j := Nat.mul_le_mul h2i hzj
       omega
 
+theorem lowLeaves331 {k : ℕ} (hk1 : 1 ≤ k) (hk8 : k ≤ 8)
+    (hp : (2 ^ k * 331 - 1).Prime) :
+    2 ^ k * 331 - 1 = 661 ∨ 2 ^ k * 331 - 1 = 2647 := by
+  interval_cases k <;> first | (norm_num at hp; done) | norm_num
+
+theorem parent2647_z331 {i j : ℕ}
+    (hp : (2647 * (2 ^ i * 331 ^ j) - 1).Prime) :
+    1355263 ≤ 2647 * (2 ^ i * 331 ^ j) - 1 := by
+  by_cases hj : j = 0
+  · subst j
+    simp only [pow_zero, mul_one] at hp ⊢
+    have hi9 : 9 ≤ i := by
+      by_contra hi
+      have hi' : i < 9 := by omega
+      interval_cases i <;> norm_num at hp
+    have hpow : 2 ^ 9 ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) hi9
+    norm_num at hpow ⊢
+    omega
+  · have hzj : 331 ≤ 331 ^ j := Nat.le_self_pow hj 331
+    by_cases hi : i = 0
+    · subst i
+      simp only [pow_zero, one_mul] at hp ⊢
+      have hodd : (2647 * 331 ^ j) % 2 = 1 := by
+        rw [Nat.mul_mod, Nat.pow_mod]
+        norm_num
+      rcases hp.eq_two_or_odd with h2 | h2 <;> omega
+    · have hi1 : 1 ≤ i := by omega
+      have h2i : 2 ≤ 2 ^ i :=
+        le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num : 0 < 2) hi1)
+      have hmul : 2 * 331 ≤ 2 ^ i * 331 ^ j := Nat.mul_le_mul h2i hzj
+      omega
+
 /- The formerly unresolved z = 199 branch closes with this single extra weight.
 
  -/
@@ -690,6 +722,128 @@ theorem amod4_z173 {m e : ℕ} {P : Finset ℕ}
         (q0 := 2767) (Nq := 708351) (by norm_num) (by norm_num) (354304 / 354175)
         (by norm_num) (by norm_num) (by norm_num) (by norm_num) hfar2767 (by norm_num))
 
+set_option maxHeartbeats 2000000 in
+set_option maxRecDepth 10000 in
+theorem amod4_z331 {m e : ℕ} {P : Finset ℕ}
+    (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (E : (2 ^ m + 1) * (1 + 331 ^ e) * ∏ p ∈ P, (p + 1) =
+      2 ^ (m + 1) * 331 ^ e * ∏ p ∈ P, p)
+    (hzP : 331 ∉ P) (hm4 : m % 4 = 2) (hm : 22 ≤ m) (he : 3 ≤ e) : False := by
+  classical
+  have hz : Nat.Prime 331 := by norm_num
+  obtain ⟨h3P, h5P, h5c, -⟩ := setup5 hP hz (by norm_num) E hm4
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 331 ^ e → c ∈ ({331} : Finset ℕ) := fun c hc hcd =>
+    Finset.mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq hc hz).mp (hc.dvd_of_dvd_pow hcd))
+  obtain ⟨F1, -, -, -, -, -, -, -⟩ := facts hP hK E
+  have hfar2647 : ∀ i j : ℕ, (2647 * (2 ^ i * 331 ^ j) - 1).Prime →
+      1355263 ≤ 2647 * (2 ^ i * 331 ^ j) - 1 := fun i j hp => parent2647_z331 hp
+  have hfin : ∀ C : ℚ, 0 ≤ C → C ≤ (536870912 / 269538725 : ℚ) →
+      (∃ L : Finset ℕ, L ⊆ P ∧ (∀ x ∈ L, ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ x + 1 → c = 331) ∧
+        (2 : ℚ) ≤ (1 + 1 / (2 : ℚ) ^ m) * (((1 + 331 ^ e : ℕ) : ℚ) / ((331 ^ e : ℕ) : ℚ)) *
+          (C * ((677888 / 677631) *
+            ∏ x ∈ (L.filter (fun x => 331 ∣ x + 1)).filter (fun x => ¬ x = 2647),
+              (((x : ℚ) + 1) / ((x : ℚ) - 1))))) → False := by
+    rintro C hC0 hC ⟨L, hLP, hleaf, hmain⟩
+    let T := (L.filter (fun x => 331 ∣ x + 1)).filter (fun x => ¬ x = 2647)
+    let B : ℕ → ℚ := fun x => ((x : ℚ) + 1) / ((x : ℚ) - 1)
+    have htail := zleaves_except_two (z := 331) (s := 8) (q1 := 661) (q2 := 2647)
+      hz (by norm_num) (fun k hk1 hk5 hp => lowLeaves331 hk1 hk5 hp)
+      (fun x hx => hP x (hLP hx)) hleaf
+    have h661 : ∏ x ∈ T.filter (fun x => x = 661), B x ≤ (331 / 330 : ℚ) := by
+      by_cases hmem : 661 ∈ T
+      · have heq : T.filter (fun x => x = 661) = ({661} : Finset ℕ) := by
+          ext x
+          simp only [Finset.mem_filter, Finset.mem_singleton]
+          constructor
+          · exact fun hx => hx.2
+          · intro hx
+            subst x
+            exact ⟨hmem, rfl⟩
+        rw [heq, Finset.prod_singleton]
+        norm_num [B]
+      · have heq : T.filter (fun x => x = 661) = ∅ := by
+          apply Finset.filter_eq_empty_iff.mpr
+          intro x hxT hxeq
+          exact hmem (hxeq ▸ hxT)
+        rw [heq]
+        norm_num
+    have hrest : ∏ x ∈ T.filter (fun x => ¬ x = 661), B x ≤
+        ((331 : ℚ) ^ 2 / ((331 : ℚ) ^ 2 - 3)) *
+          (((2 ^ 8 * 331 : ℕ) : ℚ) / (((2 ^ 8 * 331 : ℕ) : ℚ) - 2)) := by
+      have heq : T.filter (fun x => ¬ x = 661) =
+          (L.filter (fun x => 331 ∣ x + 1)).filter (fun x => x ≠ 661 ∧ x ≠ 2647) := by
+        ext x
+        simp only [T, Finset.mem_filter]
+        tauto
+      rw [heq]
+      simpa [B] using htail
+    have hZ : ∏ x ∈ T, B x ≤ (331 / 330 : ℚ) *
+        (((331 : ℚ) ^ 2 / ((331 : ℚ) ^ 2 - 3)) *
+          (((2 ^ 8 * 331 : ℕ) : ℚ) / (((2 ^ 8 * 331 : ℕ) : ℚ) - 2))) := by
+      rw [← Finset.prod_filter_mul_prod_filter_not T (fun x => x = 661) B]
+      exact mul_le_mul h661 hrest
+        (Finset.prod_nonneg fun x hx => B_nonneg (hP x (hLP
+          (Finset.mem_filter.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1).1)).1.one_lt.le)
+        (by norm_num)
+    apply table_close hm hmain (by positivity) (kk_le (by norm_num) (le_refl 331) he) hC0
+      (mul_nonneg (by norm_num : (0 : ℚ) ≤ 677888 / 677631)
+        (Finset.prod_nonneg fun x hx =>
+          B_nonneg (hP x (hLP (Finset.mem_filter.mp (Finset.mem_filter.mp hx).1).1)).1.one_lt.le))
+      (mul_le_mul_of_nonneg_left hZ (by norm_num : (0 : ℚ) ≤ 677888 / 677631))
+    have hn : (1 + 1 / (2 : ℚ) ^ 22) * (((1 + 331 ^ 3 : ℕ) : ℚ) / ((331 ^ 3 : ℕ) : ℚ)) *
+        ((536870912 / 269538725) * ((677888 / 677631) * ((331 / 330) *
+          (((331 : ℚ) ^ 2 / ((331 : ℚ) ^ 2 - 3)) *
+            (((2 ^ 8 * 331 : ℕ) : ℚ) / (((2 ^ 8 * 331 : ℕ) : ℚ) - 2)))))) < 2 := by norm_num
+    exact lt_of_le_of_lt
+      (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hC (by norm_num)) (by norm_num)) hn
+  by_cases h13 : 13 ∈ P
+  · have h7 : 7 ∈ P := F1 7 (by norm_num) (by norm_num) (by decide) 13 h13 (by norm_num)
+    by_cases h31 : 31 ∈ P
+    · exact kill_7_13_31 hP hz E h3P h5P h7 h13 h31
+    · by_cases h103 : 103 ∈ P
+      · by_cases h127 : 127 ∈ P
+        · exact kill_7_13_103_127 hP hz E h3P h5P h7 h13 h103 h127
+        · exact hfin _ (by norm_num) (by norm_num)
+            (table_master_q823 hP hz (by norm_num) E hzP h5P h5c
+              (8 / 7 * (14 / 13 * (104 / 103 * (26368 / 26335))))
+              (14 / 13 * (104 / 103 * (26368 / 26335))) 1
+              (31 / 30) (104 / 103 * (26368 / 26335)) 1 (26368 / 26335)
+              ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (Or.inl ⟨h13, by norm_num⟩))⟩⟩
+              ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (Or.inl ⟨h103, by norm_num⟩))⟩⟩
+              ⟨le_refl _, fun h => absurd h h31⟩
+              ⟨by norm_num, fun _ => ⟨by norm_num, le_refl _, Or.inl rfl⟩⟩
+              ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (by norm_num))⟩⟩
+              ⟨le_refl _, fun h => absurd h h127⟩
+              (N823 := 52671) (by norm_num) (by norm_num) (by norm_num)
+              (fun p hp hd hl => kept_parent_823 (by norm_num) hp hd hl) (by norm_num) (by norm_num)
+              (q0 := 2647) (Nq := 1355263) (by norm_num) (by norm_num) (677888 / 677631)
+              (by norm_num) (by norm_num) (by norm_num) (by norm_num) hfar2647 (by norm_num))
+      · exact hfin _ (by norm_num) (by norm_num)
+          (table_master_q hP hz (by norm_num) E hzP h5P h5c
+            (8 / 7 * (14 / 13 * (884 / 882))) (14 / 13 * (884 / 882)) 1
+            (31 / 30) (52 / 51) (128 / 127 * (4064 / 4062))
+            ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (Or.inl ⟨h13, le_refl _⟩))⟩⟩
+            ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (Or.inr ⟨h103, le_refl _⟩))⟩⟩
+            ⟨le_refl _, fun h => absurd h h31⟩
+            ⟨by norm_num, fun _ => ⟨by norm_num, le_refl _, Or.inl rfl⟩⟩
+            ⟨by norm_num, fun _ => ⟨by norm_num, le_refl _, Or.inl rfl⟩⟩
+            ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (le_refl _))⟩⟩
+            (q0 := 2647) (Nq := 1355263) (by norm_num) (by norm_num) (677888 / 677631)
+            (by norm_num) (by norm_num) (by norm_num) (by norm_num) hfar2647 (by norm_num))
+  · exact hfin _ (by norm_num) (by norm_num)
+      (table_master_q hP hz (by norm_num) E hzP h5P h5c
+        (8 / 7 * (182 / 180)) 1 (16 / 15)
+        (31 / 30) (52 / 51) (128 / 127 * (4064 / 4062))
+        ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (Or.inr ⟨h13, le_refl _⟩))⟩⟩
+        ⟨le_refl _, fun h => absurd h h13⟩
+        ⟨by norm_num, fun _ => ⟨by norm_num, le_refl _, Or.inl rfl⟩⟩
+        ⟨by norm_num, fun _ => ⟨by norm_num, le_refl _, Or.inl rfl⟩⟩
+        ⟨by norm_num, fun _ => ⟨by norm_num, le_refl _, Or.inl rfl⟩⟩
+        ⟨by norm_num, fun _ => ⟨by norm_num, by norm_num, Or.inr (Or.inr (le_refl _))⟩⟩
+        (q0 := 2647) (Nq := 1355263) (by norm_num) (by norm_num) (677888 / 677631)
+        (by norm_num) (by norm_num) (by norm_num) (by norm_num) hfar2647 (by norm_num))
+
+
 /- The exact unitary-perfect-number special case needed by the held step.
 theorem z199_bound {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 199)
@@ -739,6 +893,22 @@ theorem z173_bound {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     fun hmem => (Finset.mem_filter.mp hmem).2 (Finset.mem_singleton_self 173)
   exact amod4_z173 hP E hzP hm4 (by omega) (by omega)
 
+theorem z331_bound {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 331)
+    (he : n.factorization 331 % 32 = 0) (hm4 : padicValNat 2 n % 4 = 2) :
+    padicValNat 2 n ≤ 21 := by
+  by_contra hgt
+  have hz : Nat.Prime 331 := by norm_num
+  obtain ⟨hzn, hs⟩ := simple_of_unique_repeated h.2.ne' hS
+  have hzpf : 331 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hz, hzn, h.2.ne'⟩
+  obtain ⟨hP, E⟩ := kernel_balance_one h hzpf (by norm_num) hs
+  rw [Nat.factorization_def n Nat.prime_two] at E
+  have he2 : 2 ≤ n.factorization 331 :=
+    (hz.pow_dvd_iff_le_factorization h.2.ne').mp ((hS 331).mpr rfl).2.2
+  have hzP : 331 ∉ (n.primeFactors.erase 2).filter (fun r => ¬ r ∈ ({331} : Finset ℕ)) :=
+    fun hmem => (Finset.mem_filter.mp hmem).2 (Finset.mem_singleton_self 331)
+  exact amod4_z331 hP E hzP hm4 (by omega) (by omega)
+
 
 
 end OMA.Extra823137
@@ -747,7 +917,7 @@ namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R1_H4_R1_H2_R1_H2_R
 
 def H1 : Prop :=
   ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ∀ z : ℕ, z.Prime →
-    z ∈ ({97, 139, 157, 229, 331} : Finset ℕ) →
+    z ∈ ({97, 139, 157, 229} : Finset ℕ) →
     (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = z) →
     n.factorization z % 32 = 0 →
     padicValNat 2 n % 20 ≠ 10 → padicValNat 2 n % 28 ≠ 14 →
@@ -764,10 +934,13 @@ theorem main : H1 →
   · by_cases hz173 : z = 173
     · subst z
       exact (OMA.Extra823137.z173_bound hn hS he h4).trans (le_max_right A 21)
-    · have hrem : z ∈ ({97, 139, 157, 229, 331} : Finset ℕ) := by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hset ⊢
-        omega
-      exact (hA n hn z hz hrem hS he h20 h28 h4).trans (le_max_left A 21)
+    · by_cases hz331 : z = 331
+      · subst z
+        exact (OMA.Extra823137.z331_bound hn hS he h4).trans (le_max_right A 21)
+      · have hrem : z ∈ ({97, 139, 157, 229} : Finset ℕ) := by
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hset ⊢
+          omega
+        exact (hA n hn z hz hrem hS he h20 h28 h4).trans (le_max_left A 21)
 
 #print axioms main
 
